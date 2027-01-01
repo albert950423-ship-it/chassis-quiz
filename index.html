@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>底盤原理題庫複習</title>
+<style>
+  :root{
+    --bg:#fff8ec; --card:#ffffff; --ink:#2b2118; --muted:#8a7a68;
+    --accent:#f5a623; --accent-dark:#d98a06; --accent-soft:#fdeecb;
+    --good:#2e9e5b; --good-soft:#e2f4e8; --bad:#d64545; --bad-soft:#fde7e7;
+    --line:#f0e2cc; --radius:16px;
+    --shadow:0 2px 10px rgba(120,80,10,.08);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; font-family:"PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+       background:var(--bg); color:var(--ink); line-height:1.55}
+  .wrap{max-width:860px; margin:0 auto; padding:20px 16px 64px}
+  header{text-align:center; padding:18px 0 6px}
+  header .dog{font-size:44px; line-height:1}
+  header h1{margin:8px 0 4px; font-size:28px; letter-spacing:.04em}
+  header p{margin:0; color:var(--muted); font-size:14px}
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:20px 0}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+        padding:14px 6px; text-align:center; box-shadow:var(--shadow)}
+  .stat b{display:block; font-size:24px; color:var(--accent-dark)}
+  .stat span{font-size:12px; color:var(--muted)}
+  section{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+          padding:18px; margin:16px 0; box-shadow:var(--shadow)}
+  section h2{margin:0 0 4px; font-size:19px}
+  section .sub{color:var(--muted); font-size:13px; margin:0 0 14px}
+  .cat-title{display:flex; align-items:center; justify-content:space-between; margin:16px 0 8px}
+  .cat-title h3{margin:0; font-size:16px}
+  .cat-title:first-of-type{margin-top:4px}
+  .link-btn{background:none; border:none; color:var(--accent-dark); font-size:13px; cursor:pointer; padding:4px 6px}
+  .chapters{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  @media(max-width:560px){.chapters{grid-template-columns:1fr} .stats{grid-template-columns:repeat(2,1fr)}}
+  .chapter{display:flex; gap:10px; align-items:flex-start; border:2px solid var(--line);
+           border-radius:12px; padding:12px; cursor:pointer; transition:border-color .15s, background .15s}
+  .chapter:hover{border-color:var(--accent)}
+  .chapter.selected{border-color:var(--accent); background:var(--accent-soft)}
+  .chapter input{margin-top:3px; width:18px; height:18px; accent-color:var(--accent-dark); flex:none}
+  .chapter .t{font-weight:600; font-size:15px}
+  .chapter .m{font-size:12px; color:var(--muted)}
+  .chapter .wrong-tag{color:var(--bad); font-weight:600}
+  .options-row{display:flex; flex-wrap:wrap; gap:14px 22px; margin:16px 0 4px; font-size:14px}
+  .options-row label{display:flex; align-items:center; gap:6px; cursor:pointer}
+  .options-row input{width:17px; height:17px; accent-color:var(--accent-dark)}
+  .btn{display:inline-block; border:none; border-radius:12px; padding:13px 22px; font-size:16px;
+       font-weight:700; cursor:pointer; transition:transform .1s, opacity .15s}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--accent); color:#fff; width:100%; margin-top:14px}
+  .btn-primary:disabled{opacity:.45; cursor:not-allowed}
+  .btn-ghost{background:var(--accent-soft); color:var(--accent-dark)}
+  .btn-danger{background:var(--bad-soft); color:var(--bad)}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+  .btn-row .btn{flex:1; min-width:140px}
+  .empty{color:var(--muted); text-align:center; padding:18px 0; font-size:14px}
+  details.wrong-item{border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:8px 0}
+  details.wrong-item summary{cursor:pointer; font-size:14px}
+  details.wrong-item .ans{color:var(--good); font-weight:700; font-size:14px; margin-top:6px}
+  /* quiz */
+  .hidden{display:none !important}
+  .progress{height:10px; background:var(--accent-soft); border-radius:99px; overflow:hidden; margin:10px 0 6px}
+  .progress > div{height:100%; background:var(--accent); border-radius:99px; transition:width .25s}
+  .quiz-meta{display:flex; justify-content:space-between; font-size:13px; color:var(--muted)}
+  .q-chapter{display:inline-block; background:var(--accent-soft); color:var(--accent-dark);
+             font-size:12px; font-weight:700; border-radius:99px; padding:2px 10px; margin:14px 0 8px}
+  .q-text{font-size:18px; font-weight:600; margin:0 0 16px; white-space:pre-wrap}
+  .opt{display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; font-size:16px;
+       background:#fff; border:2px solid var(--line); border-radius:12px; padding:13px 14px;
+       margin:9px 0; cursor:pointer; color:var(--ink); font-family:inherit; line-height:1.5}
+  .opt .letter{flex:none; width:28px; height:28px; border-radius:50%; background:var(--accent-soft);
+               color:var(--accent-dark); font-weight:800; display:flex; align-items:center; justify-content:center; font-size:14px}
+  .opt.selected{border-color:var(--accent); background:var(--accent-soft)}
+  .opt.correct{border-color:var(--good); background:var(--good-soft)}
+  .opt.correct .letter{background:var(--good); color:#fff}
+  .opt.incorrect{border-color:var(--bad); background:var(--bad-soft)}
+  .opt.incorrect .letter{background:var(--bad); color:#fff}
+  .opt:disabled{cursor:default; opacity:1}
+  .feedback{font-weight:700; margin:10px 0 0; min-height:24px}
+  .feedback.good{color:var(--good)} .feedback.bad{color:var(--bad)}
+  .nav-row{display:flex; gap:10px; margin-top:18px}
+  .nav-row .btn{flex:1}
+  .dots{display:flex; flex-wrap:wrap; gap:6px; margin-top:18px}
+  .dot{width:34px; height:34px; border-radius:9px; border:1px solid var(--line); background:#fff;
+       font-size:12px; cursor:pointer; color:var(--muted); font-family:inherit}
+  .dot.answered{background:var(--accent-soft); color:var(--accent-dark); font-weight:700; border-color:var(--accent)}
+  .dot.current{outline:2px solid var(--accent-dark); outline-offset:1px}
+  /* result */
+  .score-big{text-align:center; padding:8px 0 2px}
+  .score-big b{font-size:64px; color:var(--accent-dark); line-height:1}
+  .score-big span{font-size:20px; color:var(--muted)}
+  .score-note{text-align:center; color:var(--muted); font-size:14px; margin:4px 0 0}
+  .breakdown{width:100%; border-collapse:collapse; font-size:14px; margin-top:12px}
+  .breakdown td,.breakdown th{padding:8px 6px; border-bottom:1px solid var(--line); text-align:left}
+  .breakdown td:last-child,.breakdown th:last-child{text-align:right}
+  .review-item{border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0}
+  .review-item .rq{font-weight:600; font-size:15px}
+  .review-item .ra{font-size:14px; margin-top:6px}
+  .review-item .ok{color:var(--good); font-weight:700}
+  .review-item .ng{color:var(--bad); font-weight:700}
+  footer{text-align:center; color:var(--muted); font-size:12px; margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="dog">🐶</div>
+    <h1>底盤原理題庫複習</h1>
+    <p>懸吊 · 轉向 · 車輪與定位 — 中英文題庫</p>
+  </header>
+
+  <!-- ===== Home ===== -->
+  <div id="view-home">
+    <div class="stats">
+      <div class="stat"><b id="stat-total">0</b><span>總題數</span></div>
+      <div class="stat"><b id="stat-zh">0</b><span>中文題庫</span></div>
+      <div class="stat"><b id="stat-en">0</b><span>英文題庫</span></div>
+      <div class="stat"><b id="stat-wrong">0</b><span>錯題本</span></div>
+    </div>
+
+    <section>
+      <h2>題庫總覽 · 練習章節</h2>
+      <p class="sub">勾選想練習的章節（可複選，中英文可一起選），再按開始練習。</p>
+      <div id="chapter-list"></div>
+      <div class="options-row">
+        <label><input type="checkbox" id="opt-shuffle"> 隨機出題順序</label>
+        <label><input type="checkbox" id="opt-instant"> 練習模式（選完即時對答案）</label>
+      </div>
+      <button class="btn btn-primary" id="btn-start">開始練習</button>
+    </section>
+
+    <section>
+      <h2>錯題本</h2>
+      <p class="sub">答錯的題目會自動記錄在這台裝置的瀏覽器裡；只練習錯題時，答對的題目會自動移出錯題本。</p>
+      <div id="wrong-area"></div>
+    </section>
+
+    <section id="history-section" class="hidden">
+      <h2>最近成績</h2>
+      <div id="history-area"></div>
+    </section>
+  </div>
+
+  <!-- ===== Quiz ===== -->
+  <div id="view-quiz" class="hidden">
+    <section>
+      <div class="quiz-meta"><span id="quiz-title"></span><span id="quiz-count"></span></div>
+      <div class="progress"><div id="quiz-bar"></div></div>
+      <span class="q-chapter" id="q-chapter"></span>
+      <p class="q-text" id="q-text"></p>
+      <div id="q-options"></div>
+      <p class="feedback" id="q-feedback"></p>
+      <div class="nav-row">
+        <button class="btn btn-ghost" id="btn-prev">上一題</button>
+        <button class="btn btn-ghost" id="btn-next">下一題</button>
+      </div>
+      <div class="dots" id="q-dots"></div>
+      <button class="btn btn-primary" id="btn-submit">交卷評分</button>
+      <div class="btn-row">
+        <button class="btn btn-danger" id="btn-quit">放棄這次練習</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== Result ===== -->
+  <div id="view-result" class="hidden">
+    <section>
+      <h2 style="text-align:center">練習結果</h2>
+      <div class="score-big"><b id="score-num">0</b><span> / 100 分</span></div>
+      <p class="score-note" id="score-note"></p>
+      <table class="breakdown" id="breakdown"></table>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="btn-retry-wrong">只練這次錯題</button>
+        <button class="btn btn-ghost" id="btn-retry">重新練習</button>
+        <button class="btn btn-ghost" id="btn-home">回總覽</button>
+      </div>
+    </section>
+    <section>
+      <h2>逐題檢討</h2>
+      <p class="sub">答錯的題目已加入錯題本。</p>
+      <div id="review-list"></div>
+    </section>
+  </div>
+
+  <footer>底盤原理題庫複習 · 錯題與成績保存在本裝置瀏覽器</footer>
+</div>
+
+<script src="questions.js"></script>
+<script>
+(function(){
+  "use strict";
+  var DATA = window.QUIZ_DATA;
+  var chapters = DATA.chapters, questions = DATA.questions;
+  var byId = {}; questions.forEach(function(q){ byId[q.id]=q; });
+  var chTitle = {}; chapters.forEach(function(c){ chTitle[c.id]=c.title; });
+  var LETTERS = ["A","B","C","D"];
+
+  var LS_WRONG="chassisQuiz.wrong", LS_HIST="chassisQuiz.history";
+  function loadWrong(){ try{ return new Set(JSON.parse(localStorage.getItem(LS_WRONG)||"[]")); }catch(e){ return new Set(); } }
+  function saveWrong(s){ localStorage.setItem(LS_WRONG, JSON.stringify(Array.from(s))); }
+  function loadHist(){ try{ return JSON.parse(localStorage.getItem(LS_HIST)||"[]"); }catch(e){ return []; } }
+
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return s.replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+  /* ---------- home ---------- */
+  var selected = new Set(chapters.map(function(c){return c.id;}));
+
+  function renderHome(){
+    var wrong = loadWrong();
+    $("stat-total").textContent = questions.length;
+    $("stat-zh").textContent = questions.filter(function(q){return q.lang==="zh";}).length;
+    $("stat-en").textContent = questions.filter(function(q){return q.lang==="en";}).length;
+    $("stat-wrong").textContent = wrong.size;
+
+    var html = "";
+    [["zh","中文題庫"],["en","英文題庫"]].forEach(function(pair){
+      var lang=pair[0];
+      html += '<div class="cat-title"><h3>'+pair[1]+'</h3><span>'
+            + '<button class="link-btn" data-all="'+lang+'">全選</button>'
+            + '<button class="link-btn" data-none="'+lang+'">清除</button></span></div>'
+            + '<div class="chapters">';
+      chapters.filter(function(c){return c.lang===lang;}).forEach(function(c){
+        var w = questions.filter(function(q){return q.chapter===c.id && wrong.has(q.id);}).length;
+        html += '<label class="chapter'+(selected.has(c.id)?" selected":"")+'" data-ch="'+c.id+'">'
+              + '<input type="checkbox" '+(selected.has(c.id)?"checked":"")+'>'
+              + '<span><span class="t">'+esc(c.title)+'</span><br>'
+              + '<span class="m">共 '+c.count+' 題'
+              + (w? ' · <span class="wrong-tag">錯題 '+w+'</span>' : '')
+              + '</span></span></label>';
+      });
+      html += '</div>';
+    });
+    $("chapter-list").innerHTML = html;
+
+    Array.prototype.forEach.call(document.querySelectorAll(".chapter"), function(el){
+      el.querySelector("input").addEventListener("change", function(ev){
+        var id = el.getAttribute("data-ch");
+        if(ev.target.checked) selected.add(id); else selected.delete(id);
+        el.classList.toggle("selected", ev.target.checked);
+        updateStartBtn();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-all]"), function(b){
+      b.addEventListener("click", function(){
+        chapters.filter(function(c){return c.lang===b.getAttribute("data-all");})
+                .forEach(function(c){ selected.add(c.id); });
+        renderHome();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-none]"), function(b){
+      b.addEventListener("click", function(){
+        chapters.filter(function(c){return c.lang===b.getAttribute("data-none");})
+                .forEach(function(c){ selected.delete(c.id); });
+        renderHome();
+      });
+    });
+    updateStartBtn();
+    renderWrong(wrong);
+    renderHistory();
+  }
+
+  function selectedCount(){
+    return questions.filter(function(q){return selected.has(q.chapter);}).length;
+  }
+  function updateStartBtn(){
+    var n = selectedCount(), btn = $("btn-start");
+    btn.disabled = n===0;
+    btn.textContent = n===0 ? "請先勾選章節" : "開始練習（"+n+" 題）";
+  }
+
+  function renderWrong(wrong){
+    var area = $("wrong-area");
+    if(wrong.size===0){
+      area.innerHTML = '<p class="empty">目前沒有錯題，太棒了！🎉</p>';
+      return;
+    }
+    var list = questions.filter(function(q){return wrong.has(q.id);});
+    var html = '<p class="sub" style="margin-bottom:8px">共 '+list.length+' 題錯題</p>'
+      + '<div class="btn-row" style="margin-top:0">'
+      + '<button class="btn btn-primary" id="btn-wrong-practice" style="margin-top:0">只練習錯題（'+list.length+' 題）</button>'
+      + '<button class="btn btn-danger" id="btn-wrong-clear">清除錯題本</button></div>';
+    list.forEach(function(q){
+      html += '<details class="wrong-item"><summary>['+esc(chTitle[q.chapter])+'] '
+            + esc(q.question)+'</summary>'
+            + '<div class="ans">正確答案：('+LETTERS[q.answer]+') '+esc(q.options[q.answer])+'</div></details>';
+    });
+    area.innerHTML = html;
+    $("btn-wrong-practice").addEventListener("click", function(){
+      startQuiz(list.map(function(q){return q.id;}), "錯題練習", true);
+    });
+    $("btn-wrong-clear").addEventListener("click", function(){
+      if(confirm("確定要清除全部錯題紀錄嗎？")){
+        saveWrong(new Set()); renderHome();
+      }
+    });
+  }
+
+  function renderHistory(){
+    var hist = loadHist();
+    if(!hist.length){ $("history-section").classList.add("hidden"); return; }
+    $("history-section").classList.remove("hidden");
+    var html = '<table class="breakdown"><tr><th>時間</th><th>範圍</th><th>答對</th><th>分數</th></tr>';
+    hist.slice(0,8).forEach(function(h){
+      html += '<tr><td>'+esc(h.time)+'</td><td>'+esc(h.title)+'</td><td>'
+            + h.correct+' / '+h.total+'</td><td><b>'+h.score+'</b></td></tr>';
+    });
+    $("history-area").innerHTML = html + '</table>';
+  }
+
+  /* ---------- quiz ---------- */
+  var quiz = null; // {ids, answers:{}, idx, title, wrongOnly, instant, lastIds}
+
+  function shuffle(a){
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+    return a;
+  }
+
+  function startQuiz(ids, title, wrongOnly){
+    if(!ids.length) return;
+    var list = ids.slice();
+    if($("opt-shuffle").checked) shuffle(list);
+    quiz = { ids:list, answers:{}, idx:0, title:title, wrongOnly:!!wrongOnly,
+             instant:$("opt-instant").checked, revealed:{} };
+    show("view-quiz");
+    renderQuestion();
+    window.scrollTo(0,0);
+  }
+
+  function show(id){
+    ["view-home","view-quiz","view-result"].forEach(function(v){
+      $(v).classList.toggle("hidden", v!==id);
+    });
+  }
+
+  function renderQuestion(){
+    var q = byId[quiz.ids[quiz.idx]];
+    var answered = Object.keys(quiz.answers).length;
+    $("quiz-title").textContent = quiz.title;
+    $("quiz-count").textContent = "第 "+(quiz.idx+1)+" / "+quiz.ids.length+" 題 · 已作答 "+answered;
+    $("quiz-bar").style.width = ((quiz.idx+1)/quiz.ids.length*100)+"%";
+    $("q-chapter").textContent = chTitle[q.chapter]+" · 第 "+q.number+" 題";
+    $("q-text").textContent = q.question;
+
+    var chosen = quiz.answers[q.id];
+    var reveal = quiz.instant && quiz.revealed[q.id];
+    var html = "";
+    q.options.forEach(function(opt,i){
+      var cls = "opt";
+      if(reveal){
+        if(i===q.answer) cls += " correct";
+        else if(i===chosen) cls += " incorrect";
+      } else if(i===chosen) cls += " selected";
+      html += '<button class="'+cls+'" data-i="'+i+'"'+(reveal?" disabled":"")+'>'
+            + '<span class="letter">'+LETTERS[i]+'</span><span>'+esc(opt)+'</span></button>';
+    });
+    $("q-options").innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll(".opt"), function(b){
+      b.addEventListener("click", function(){
+        var i = parseInt(b.getAttribute("data-i"),10);
+        quiz.answers[q.id] = i;
+        if(quiz.instant) quiz.revealed[q.id] = true;
+        renderQuestion();
+      });
+    });
+
+    var fb = $("q-feedback");
+    if(reveal){
+      if(chosen===q.answer){ fb.textContent="答對了！🎉"; fb.className="feedback good"; }
+      else { fb.textContent="答錯了，正確答案是 ("+LETTERS[q.answer]+") "+q.options[q.answer];
+             fb.className="feedback bad"; }
+    } else { fb.textContent=""; fb.className="feedback"; }
+
+    $("btn-prev").disabled = quiz.idx===0;
+    $("btn-next").disabled = quiz.idx===quiz.ids.length-1;
+    $("btn-prev").style.opacity = quiz.idx===0 ? .45 : 1;
+    $("btn-next").style.opacity = quiz.idx===quiz.ids.length-1 ? .45 : 1;
+
+    var dots = "";
+    quiz.ids.forEach(function(id,i){
+      dots += '<button class="dot'+(quiz.answers[id]!==undefined?" answered":"")
+            + (i===quiz.idx?" current":"")+'" data-i="'+i+'">'+(i+1)+'</button>';
+    });
+    $("q-dots").innerHTML = dots;
+    Array.prototype.forEach.call(document.querySelectorAll(".dot"), function(d){
+      d.addEventListener("click", function(){ quiz.idx=parseInt(d.getAttribute("data-i"),10); renderQuestion(); });
+    });
+  }
+
+  $("btn-prev").addEventListener("click", function(){ if(quiz.idx>0){quiz.idx--; renderQuestion();} });
+  $("btn-next").addEventListener("click", function(){ if(quiz.idx<quiz.ids.length-1){quiz.idx++; renderQuestion();} });
+  $("btn-quit").addEventListener("click", function(){
+    if(confirm("確定要放棄這次練習嗎？作答紀錄不會保存。")){
+      quiz=null; renderHome(); show("view-home"); window.scrollTo(0,0);
+    }
+  });
+
+  $("btn-submit").addEventListener("click", function(){
+    var unanswered = quiz.ids.filter(function(id){return quiz.answers[id]===undefined;}).length;
+    if(unanswered>0 && !confirm("還有 "+unanswered+" 題未作答，未作答以答錯計算。確定交卷嗎？")) return;
+    finishQuiz();
+  });
+
+  function finishQuiz(){
+    var total = quiz.ids.length, correct = 0;
+    var wrong = loadWrong();
+    var perChapter = {}, wrongIds = [];
+    quiz.ids.forEach(function(id){
+      var q = byId[id];
+      var ok = quiz.answers[id] === q.answer;
+      if(ok) correct++;
+      perChapter[q.chapter] = perChapter[q.chapter] || {total:0, correct:0};
+      perChapter[q.chapter].total++;
+      if(ok) perChapter[q.chapter].correct++;
+      if(!ok){ wrong.add(id); wrongIds.push(id); }
+      else if(quiz.wrongOnly){ wrong.delete(id); } // 答對移出錯題本
+    });
+    saveWrong(wrong);
+
+    var per = 100/total;
+    var score = Math.round(correct*per*10)/10;
+    $("score-num").textContent = score;
+    $("score-note").textContent = "答對 "+correct+" / "+total+" 題 · 每題 "+(Math.round(per*100)/100)
+      +" 分（100 ÷ "+total+"）"
+      + (quiz.wrongOnly ? " · 答對的錯題已移出錯題本" : "");
+
+    var html = '<tr><th>章節</th><th>答對 / 題數</th></tr>';
+    chapters.forEach(function(c){
+      var p = perChapter[c.id];
+      if(p) html += '<tr><td>'+esc(c.title)+'</td><td>'+p.correct+' / '+p.total+'</td></tr>';
+    });
+    $("breakdown").innerHTML = html;
+
+    var review = "";
+    quiz.ids.forEach(function(id,i){
+      var q = byId[id], chosen = quiz.answers[id], ok = chosen===q.answer;
+      review += '<div class="review-item"><div class="rq">'+(i+1)+'. ['+esc(chTitle[q.chapter])
+        + '] '+esc(q.question)+'</div><div class="ra">'
+        + (ok ? '<span class="ok">✓ 答對</span>' : '<span class="ng">✗ 答錯</span>')
+        + '　你的答案：'+(chosen===undefined ? "未作答" : "("+LETTERS[chosen]+") "+esc(q.options[chosen]))
+        + (ok ? "" : '<br>正確答案：<span class="ok">('+LETTERS[q.answer]+') '+esc(q.options[q.answer])+'</span>')
+        + '</div></div>';
+    });
+    $("review-list").innerHTML = review;
+
+    var hist = loadHist();
+    var now = new Date();
+    hist.unshift({ time:(now.getMonth()+1)+"/"+now.getDate()+" "
+        + String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),
+      title:quiz.title, correct:correct, total:total, score:score });
+    localStorage.setItem(LS_HIST, JSON.stringify(hist.slice(0,30)));
+
+    var lastIds = quiz.ids.slice(), lastTitle = quiz.title, lastWrongOnly = quiz.wrongOnly;
+    $("btn-retry-wrong").style.display = wrongIds.length ? "" : "none";
+    $("btn-retry-wrong").textContent = "只練這次錯題（"+wrongIds.length+" 題）";
+    $("btn-retry-wrong").onclick = function(){ startQuiz(wrongIds, "錯題練習", true); };
+    $("btn-retry").onclick = function(){ startQuiz(lastIds, lastTitle, lastWrongOnly); };
+    $("btn-home").onclick = function(){ renderHome(); show("view-home"); window.scrollTo(0,0); };
+
+    show("view-result");
+    window.scrollTo(0,0);
+  }
+
+  $("btn-start").addEventListener("click", function(){
+    var ids = questions.filter(function(q){return selected.has(q.chapter);})
+                       .map(function(q){return q.id;});
+    var titles = chapters.filter(function(c){return selected.has(c.id);})
+                         .map(function(c){return c.title;});
+    startQuiz(ids, titles.length===chapters.length ? "全部章節" : titles.join("、"), false);
+  });
+
+  renderHome();
+})();
+</script>
+</body>
+</html>
