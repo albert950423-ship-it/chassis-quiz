@@ -101,6 +101,13 @@
   .review-item .ok{color:var(--good); font-weight:700}
   .review-item .ng{color:var(--bad); font-weight:700}
   footer{text-align:center; color:var(--muted); font-size:12px; margin-top:28px}
+  .bank-chapter{font-size:17px; margin:22px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--accent-soft)}
+  .bank-chapter:first-of-type{margin-top:6px}
+  .bank-item{border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0}
+  .bank-item .bq{font-weight:600; font-size:15px; margin-bottom:8px}
+  .bank-opt{font-size:14px; padding:5px 10px; border-radius:8px; color:var(--muted)}
+  .bank-opt.correct{background:var(--good-soft); color:var(--good); font-weight:700}
+  .bank-ans{font-size:14px; color:var(--good); font-weight:700; margin-top:8px}
 </style>
 </head>
 <body>
@@ -126,9 +133,9 @@
       <div id="chapter-list"></div>
       <div class="options-row">
         <label><input type="checkbox" id="opt-shuffle"> 隨機出題順序</label>
-        <label><input type="checkbox" id="opt-instant"> 練習模式（選完即時對答案）</label>
       </div>
-      <button class="btn btn-primary" id="btn-start">開始練習</button>
+      <button class="btn btn-primary" id="btn-start">開始出題</button>
+      <button class="btn btn-ghost" id="btn-bank" style="width:100%; margin-top:10px">查看選取章節的題目與答案</button>
     </section>
 
     <section>
@@ -143,6 +150,22 @@
     </section>
   </div>
 
+  <!-- ===== Question bank (view answers) ===== -->
+  <div id="view-bank" class="hidden">
+    <section>
+      <h2>題目與答案</h2>
+      <p class="sub" id="bank-sub"></p>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn btn-ghost" id="btn-bank-back">回總覽</button>
+        <button class="btn btn-ghost" id="btn-bank-start">開始出題</button>
+      </div>
+      <div id="bank-list"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="btn-bank-back2">回總覽</button>
+      </div>
+    </section>
+  </div>
+
   <!-- ===== Quiz ===== -->
   <div id="view-quiz" class="hidden">
     <section>
@@ -151,7 +174,6 @@
       <span class="q-chapter" id="q-chapter"></span>
       <p class="q-text" id="q-text"></p>
       <div id="q-options"></div>
-      <p class="feedback" id="q-feedback"></p>
       <div class="nav-row">
         <button class="btn btn-ghost" id="btn-prev">上一題</button>
         <button class="btn btn-ghost" id="btn-next">下一題</button>
@@ -266,9 +288,34 @@
     return questions.filter(function(q){return selected.has(q.chapter);}).length;
   }
   function updateStartBtn(){
-    var n = selectedCount(), btn = $("btn-start");
+    var n = selectedCount(), btn = $("btn-start"), bank = $("btn-bank");
     btn.disabled = n===0;
-    btn.textContent = n===0 ? "請先勾選章節" : "開始練習（"+n+" 題）";
+    btn.textContent = n===0 ? "請先勾選章節" : "開始出題（"+n+" 題）";
+    bank.disabled = n===0;
+    bank.style.opacity = n===0 ? .45 : 1;
+    bank.textContent = n===0 ? "查看選取章節的題目與答案"
+                             : "查看選取章節的題目與答案（"+n+" 題）";
+  }
+
+  function renderBank(){
+    var chosen = chapters.filter(function(c){return selected.has(c.id);});
+    var total = selectedCount();
+    $("bank-sub").textContent = "共 "+chosen.length+" 個章節、"+total+" 題，正確答案以綠色標示。";
+    var html = "";
+    chosen.forEach(function(c){
+      html += '<h3 class="bank-chapter">'+esc(c.title)+'（'+c.count+' 題）</h3>';
+      questions.filter(function(q){return q.chapter===c.id;}).forEach(function(q){
+        html += '<div class="bank-item"><div class="bq">'+q.number+'. '+esc(q.question)+'</div>';
+        q.options.forEach(function(opt,i){
+          html += '<div class="bank-opt'+(i===q.answer?" correct":"")+'">('
+                + LETTERS[i]+') '+esc(opt)+(i===q.answer?" ✓":"")+'</div>';
+        });
+        html += '<div class="bank-ans">答案：('+LETTERS[q.answer]+') '+esc(q.options[q.answer])+'</div></div>';
+      });
+    });
+    $("bank-list").innerHTML = html;
+    show("view-bank");
+    window.scrollTo(0,0);
   }
 
   function renderWrong(wrong){
@@ -311,7 +358,7 @@
   }
 
   /* ---------- quiz ---------- */
-  var quiz = null; // {ids, answers:{}, idx, title, wrongOnly, instant, lastIds}
+  var quiz = null; // {ids, answers:{}, idx, title, wrongOnly}
 
   function shuffle(a){
     for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
@@ -322,15 +369,14 @@
     if(!ids.length) return;
     var list = ids.slice();
     if($("opt-shuffle").checked) shuffle(list);
-    quiz = { ids:list, answers:{}, idx:0, title:title, wrongOnly:!!wrongOnly,
-             instant:$("opt-instant").checked, revealed:{} };
+    quiz = { ids:list, answers:{}, idx:0, title:title, wrongOnly:!!wrongOnly };
     show("view-quiz");
     renderQuestion();
     window.scrollTo(0,0);
   }
 
   function show(id){
-    ["view-home","view-quiz","view-result"].forEach(function(v){
+    ["view-home","view-bank","view-quiz","view-result"].forEach(function(v){
       $(v).classList.toggle("hidden", v!==id);
     });
   }
@@ -345,33 +391,19 @@
     $("q-text").textContent = q.question;
 
     var chosen = quiz.answers[q.id];
-    var reveal = quiz.instant && quiz.revealed[q.id];
     var html = "";
     q.options.forEach(function(opt,i){
-      var cls = "opt";
-      if(reveal){
-        if(i===q.answer) cls += " correct";
-        else if(i===chosen) cls += " incorrect";
-      } else if(i===chosen) cls += " selected";
-      html += '<button class="'+cls+'" data-i="'+i+'"'+(reveal?" disabled":"")+'>'
+      var cls = "opt" + (i===chosen ? " selected" : "");
+      html += '<button class="'+cls+'" data-i="'+i+'">'
             + '<span class="letter">'+LETTERS[i]+'</span><span>'+esc(opt)+'</span></button>';
     });
     $("q-options").innerHTML = html;
     Array.prototype.forEach.call(document.querySelectorAll(".opt"), function(b){
       b.addEventListener("click", function(){
-        var i = parseInt(b.getAttribute("data-i"),10);
-        quiz.answers[q.id] = i;
-        if(quiz.instant) quiz.revealed[q.id] = true;
+        quiz.answers[q.id] = parseInt(b.getAttribute("data-i"),10);
         renderQuestion();
       });
     });
-
-    var fb = $("q-feedback");
-    if(reveal){
-      if(chosen===q.answer){ fb.textContent="答對了！🎉"; fb.className="feedback good"; }
-      else { fb.textContent="答錯了，正確答案是 ("+LETTERS[q.answer]+") "+q.options[q.answer];
-             fb.className="feedback bad"; }
-    } else { fb.textContent=""; fb.className="feedback"; }
 
     $("btn-prev").disabled = quiz.idx===0;
     $("btn-next").disabled = quiz.idx===quiz.ids.length-1;
@@ -470,6 +502,12 @@
                          .map(function(c){return c.title;});
     startQuiz(ids, titles.length===chapters.length ? "全部章節" : titles.join("、"), false);
   });
+
+  $("btn-bank").addEventListener("click", renderBank);
+  function bankBack(){ renderHome(); show("view-home"); window.scrollTo(0,0); }
+  $("btn-bank-back").addEventListener("click", bankBack);
+  $("btn-bank-back2").addEventListener("click", bankBack);
+  $("btn-bank-start").addEventListener("click", function(){ $("btn-start").click(); });
 
   renderHome();
 })();
