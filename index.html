@@ -228,7 +228,7 @@
   function esc(s){ return s.replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 
   /* ---------- home ---------- */
-  var selected = new Set(chapters.map(function(c){return c.id;}));
+  var selected = new Set(); // 預設不勾選任何章節，由使用者自行選取
 
   function renderHome(){
     var wrong = loadWrong();
